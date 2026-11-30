@@ -17,8 +17,7 @@ namespace AsterVrmExporter.Editor
 
         public static void BuildWebGL()
         {
-            Directory.CreateDirectory("Assets/AsterVrmExporter/Scenes");
-            Directory.CreateDirectory("build/WebGL");
+            Directory.CreateDirectory(Path.GetDirectoryName(ScenePath));
 
             var scene = EditorSceneManager.NewScene(
                 NewSceneSetup.DefaultGameObjects,
@@ -40,10 +39,17 @@ namespace AsterVrmExporter.Editor
             PlayerSettings.companyName = "Aster Workshop";
             PlayerSettings.productName = "Aster VRM Export Engine";
 
+            // WebGL BuildPlayer expects an output directory, not an index.html file.
+            // Resolve it relative to the Unity project via Application.dataPath.
+            string outputPath = Path.GetFullPath(
+                Path.Combine(Application.dataPath, "..", "build", "WebGL")
+            );
+            Directory.CreateDirectory(outputPath);
+
             var options = new BuildPlayerOptions
             {
                 scenes = new[] { ScenePath },
-                locationPathName = "build/WebGL/index.html",
+                locationPathName = outputPath,
                 target = BuildTarget.WebGL,
                 options = BuildOptions.None
             };
@@ -53,7 +59,7 @@ namespace AsterVrmExporter.Editor
 
             Debug.Log(
                 "Aster WebGL build result: " + report.summary.result +
-                "; output: build/WebGL"
+                "; output: " + outputPath
             );
 
             EditorApplication.Exit(succeeded ? 0 : 1);
