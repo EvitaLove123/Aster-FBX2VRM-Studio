@@ -19,7 +19,7 @@ The GitHub Pages frontend currently uses:
 3. **Unity WebGL export module:** load that GLB with UniGLTF and use the genuine UniVRM runtime export APIs to produce the selected format.
 4. **Return to browser:** transfer the resulting VRM bytes and structured validation report back to the frontend; create a local download. No model upload/backend is required by default.
 
-The Unity WebGL module is a planned component and is **not present in this repository yet**. The current JavaScript serializers remain experimental until the Unity module is integrated and the two export paths are compared.
+The Unity WebGL module is present as a cloud-build scaffold, but its runtime importer/exporter bridge is **not implemented yet**. The current JavaScript serializers remain experimental until the Unity module is integrated and the two export paths are compared.
 
 ## Current browser features
 
@@ -43,7 +43,6 @@ This is a GLB handoff milestone only. It does **not** import the GLB into Unity,
 
 ## Not yet implemented in the target Hybrid pipeline
 
-- Unity project and reproducible WebGL build using pinned Unity, UniGLTF and UniVRM versions.
 - Runtime GLB import and VRM 0.x / VRM 1.0 export through UniVRM.
 - Transfer of VRM bytes, progress, cancellation and structured validation results between Unity WebGL and the browser.
 - End-to-end validation of mesh, textures, skin weights, skeleton, morph targets, expressions, spring bones and colliders in target apps.
@@ -52,7 +51,7 @@ This is a GLB handoff milestone only. It does **not** import the GLB into Unity,
 
 The official UniVRM repository currently lists **v0.131.4** as its latest release observed on 2026-11-23. Its release notes support Unity 2022.3 LTS or later. Since v0.131.0, the UPM package paths are under `/Packages`.
 
-Candidate pinned package URLs (not installed in this repository yet):
+Pinned package URLs in the Unity scaffold:
 
 - `com.vrmc.gltf`: `https://github.com/vrm-c/UniVRM.git?path=/Packages/UniGLTF#v0.131.4`
 - `com.vrmc.univrm` (VRM 0.x): `https://github.com/vrm-c/UniVRM.git?path=/Packages/VRM#v0.131.4`
@@ -107,3 +106,11 @@ Test with a small humanoid that has one skinned mesh, one texture and at least o
 This is **cloud-build infrastructure only**. The Unity runtime GLB importer, UniVRM runtime exporters, JavaScript bridge and GitHub Pages deployment of the Unity module are still not implemented. A successful placeholder WebGL build must not be described as a working FBX-to-VRM converter.
 
 See [unity/README.md](unity/README.md) for license prerequisites and the Android-first setup steps.
+
+## Unity cloud-build preflight update
+
+The Unity scaffold now includes a dependency-free Node contract test suite. It checks that the pinned editor version, official UniVRM package paths/tags, build entry point, WebGL output folder and workflow settings remain consistent. It does not compile Unity or prove UniVRM compatibility.
+
+The WebGL output path is explicitly resolved to the Unity project's `build/WebGL` directory. The licensed Unity build is gated behind a manual workflow input; pushes run the preflight only.
+
+The current Unity licensing blocker is documented in `unity/README.md`: Unity's official manual-activation documentation does not support Personal licenses. The activation-request workflow is not a guarantee that a Personal license can be issued.
