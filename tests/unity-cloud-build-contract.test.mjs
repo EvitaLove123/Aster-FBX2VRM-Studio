@@ -11,6 +11,9 @@ test('Unity editor version is consistent across project and workflows', () => {
   const match = versionFile.match(/^m_EditorVersion:\s*(\S+)/m);
   assert.ok(match, 'ProjectVersion.txt must pin an editor version');
   const version = match[1];
+  const revision = versionFile.match(/^m_EditorVersionWithRevision:\s*([^\n]+)/m);
+  assert.ok(revision, 'ProjectVersion.txt must pin the editor changeset');
+  assert.equal(revision[1], '2022.3.62f1 (4af31df58517)', 'editor changeset mismatch');
   const buildWorkflow = read('.github/workflows/unity-webgl-cloud-build.yml');
   const activationWorkflow = read('.github/workflows/unity-license-request.yml');
   assert.ok(buildWorkflow.includes('unityVersion: ' + version), 'build workflow version drift');
