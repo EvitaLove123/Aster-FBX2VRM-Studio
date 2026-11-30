@@ -12,15 +12,22 @@ This folder is the Unity-side foundation for the agreed Hybrid architecture.
 
 The package manifest pins the official UniVRM Git URLs and tag. This is dependency configuration only; it does not prove that runtime import/export is implemented.
 
-## Cloud build
+## Cloud build and preflight
 
-GitHub Actions uses GameCI to build the Unity project for WebGL. Before running the workflow, add a valid Unity license file as a repository Actions secret named:
+The workflow `.github/workflows/unity-webgl-cloud-build.yml` runs dependency-free Node preflight tests on pushes to the project branch and main. These tests verify the pinned Unity version, UniVRM package paths/tags, build method and output-path contract. They do not compile Unity.
 
-- `UNITY_LICENSE`
+The licensed build is a separate manual workflow option. It is off by default and only runs when **Run Unity build** is checked. The WebGL output is a directory at `unity/AsterVrmExporter/build/WebGL`, uploaded as the `aster-unity-webgl` artifact.
 
-Do not commit a license file, Unity credentials, or activation data to the repository. Personal licenses require a valid Unity activation for the editor version being built. Professional licenses may require the corresponding activation configuration instead.
+## Licensing blocker
 
-Run the workflow from **Actions → Unity WebGL Cloud Build → Run workflow**. A successful run uploads the generated WebGL files as the `aster-unity-webgl` artifact.
+GameCI's older activation guide describes generating an ALF request and submitting it to the Unity manual-activation portal. However, Unity's current official manual-activation documentation says manual activation does **not** support Unity Personal licenses. The ALF workflow only generates a request file; it does not guarantee that a Personal license can be issued.
+
+For a Personal license, Unity currently directs users to activate through Unity Hub. This may require access to a desktop environment. Do not use unofficial UI/DOM workarounds, and do not commit or paste license files, passwords, or activation data into the repository or chat.
+
+- [GameCI activation documentation](https://game.ci/docs/github/activation/)
+- [Unity manual activation documentation](https://docs.unity.com/en-us/engine/6000.6/manual/get-started/install-and-upgrade/licenses-and-activation/manual-license-activation/manual-activation-guide)
+
+Before enabling the licensed build, add the required credentials and license material as GitHub Actions secrets using the supported activation method. The build workflow checks for `UNITY_LICENSE`, `UNITY_EMAIL` and `UNITY_PASSWORD`. Never place them in repository files.
 
 ## Current scope
 
@@ -29,35 +36,24 @@ Implemented in this scaffold:
 - A pinned Unity project version.
 - Official UniVRM UPM package references for GLTF, VRM 0.x and VRM 1.0.
 - A deterministic GameCI WebGL build entry point.
-- A GitHub Actions workflow that builds and stores a WebGL artifact.
+- A dependency-free preflight workflow and structural tests.
+- A licensed build job gated behind a manual input.
 
-Not implemented yet:
+Not implemented or validated yet:
 
 - Runtime GLB byte import through UniGLTF.
 - VRM 0.x and VRM 1.0 runtime exporter calls.
 - JavaScript-to-Unity and Unity-to-JavaScript byte transfer.
 - Browser download integration and structured validation reports.
-- Deployment of this Unity build into GitHub Pages.
+- Deployment of the Unity build into GitHub Pages.
+- Actual Unity compilation or WebGL build; no license has been configured.
 
-The build entry point currently creates a minimal scene so the CI pipeline can be validated independently. It is not yet a functional VRM converter. Do not publish or label this placeholder as the finished exporter.
+The build entry point currently creates a minimal scene so the CI toolchain can be validated independently. It is not a functional VRM converter.
 
 ## Next implementation milestone
 
-Implement the runtime bridge and verify a small GLB round trip before adding the WebGL build to the public GitHub Pages site.
+Implement the runtime GLB byte bridge and prove a small round trip:
 
+`FBX → Three.js scene → GLB → UniGLTF import → UniVRM export → VRM bytes → browser download`
 
-## Android-first license setup
-
-The repository includes a separate **Request Unity Activation File** workflow so the activation request can be generated in GitHub Actions without installing Unity on the phone.
-
-1. Open the repository's **Actions** tab.
-2. Select **Request Unity Activation File** and run the workflow.
-3. Download the `unity-activation-request-2022.3.62f1` artifact on Android and extract the `.alf` file.
-4. Open the official Unity manual activation portal and submit the `.alf` file.
-5. If Unity offers a valid license for this account, download the `.ulf` file.
-6. In GitHub repository **Settings → Secrets and variables → Actions**, add `UNITY_LICENSE` with the full contents of the `.ulf` file, plus `UNITY_EMAIL` and `UNITY_PASSWORD` for the Unity account.
-7. Run **Unity WebGL Cloud Build** from the Actions tab.
-
-Important: Unity's current manual-activation support for Personal licenses has changed and may reject this flow or hide the Personal option. The activation-request workflow only creates the request file; it does not guarantee Unity will issue a Personal license. Never paste license files or Unity credentials into a chat, issue, commit, or pull request. If Unity refuses Personal manual activation, stop here rather than trying unofficial license workarounds.
-
-Official GameCI activation guidance: https://game.ci/docs/github/activation/
+Test with a small humanoid that has one skinned mesh, one texture and at least one morph target before adding large-model optimizations. Keep VRM 0.x and VRM 1.0 as explicit export choices and validate each independently.
