@@ -2,11 +2,19 @@ name: Unity WebGL Cloud Build
 
 on:
   workflow_dispatch:
+    inputs:
+      run_unity_build:
+        description: Run the licensed Unity WebGL build after preflight
+        type: boolean
+        required: false
+        default: false
   push:
     branches:
       - main
+      - automation/unity-webgl-cloud-build
     paths:
       - "unity/AsterVrmExporter/**"
+      - "tests/unity-cloud-build-contract.test.mjs"
       - ".github/workflows/unity-webgl-cloud-build.yml"
 
 permissions:
@@ -17,8 +25,23 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  preflight:
+    name: Validate Unity cloud-build contract (no license required)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Run structural preflight tests
+        run: node --test tests/unity-cloud-build-contract.test.mjs
+
   build:
     name: Build UniVRM WebGL module
+    if: github.event_name == 'workflow_dispatch' && inputs.run_unity_build == true
+    needs: preflight
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -36,12 +59,12 @@ jobs:
           missing=0
           for name in UNITY_LICENSE UNITY_EMAIL UNITY_PASSWORD; do
             if [ -z "${!name}" ]; then
-              echo "::error title=Missing GitHub secret::$name is required for the configured GameCI Personal-license flow."
+              echo "::error title=Missing GitHub secret::$name is required for the configured GameCI build."
               missing=1
             fi
           done
           if [ "$missing" -ne 0 ]; then
-            echo "See unity/README.md for the Android-accessible activation workflow and secret setup."
+            echo "See unity/README.md for the license limitation and setup guidance."
             exit 1
           fi
 
@@ -63,14 +86,12 @@ jobs:
           projectPath: unity/AsterVrmExporter
           unityVersion: 2022.3.62f1
           targetPlatform: WebGL
-          buildsPath: build
           buildMethod: AsterVrmExporter.Editor.AsterCloudBuild.BuildWebGL
-          manualExit: true
 
       - name: Upload WebGL build artifact
         uses: actions/upload-artifact@v4
         with:
           name: aster-unity-webgl
-          path: build/WebGL
+          path: unity/AsterVrmExporter/build/WebGL
           if-no-files-found: error
           retention-days: 7
